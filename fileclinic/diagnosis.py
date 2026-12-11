@@ -98,10 +98,7 @@ def diagnose(path: str | Path) -> Diagnosis:
             file_name=path.name,
             expected_format=expected,
             actual_format=actual,
-            message=(
-                f"File is named {path.name} but contents are {actual.format_name}. "
-                f"Windows expects {expected}."
-            ),
+            message=(f"File is named {path.name} but contents are {actual.format_name}. Windows expects {expected}."),
             safe_action=f"Save a {actual.format_name} copy",
             file_size=file_size,
             sha256=sha256,

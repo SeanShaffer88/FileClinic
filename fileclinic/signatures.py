@@ -53,7 +53,10 @@ FORMATS: tuple[FormatDef, ...] = (
     FormatDef(_sig("PDF", ".pdf", "PDF document"), (((0, b"%PDF"),),)),
     FormatDef(_sig("FLAC", ".flac", "FLAC audio"), (((0, b"fLaC"),),)),
     FormatDef(_sig("OGG", ".ogg", "Ogg container (audio/video)"), (((0, b"OggS"),),)),
-    FormatDef(_sig("MP3", ".mp3", "MP3 audio"), (((0, b"ID3"),), ((0, b"\xff\xfb"),), ((0, b"\xff\xf3"),), ((0, b"\xff\xf2"),))),
+    FormatDef(
+        _sig("MP3", ".mp3", "MP3 audio"),
+        (((0, b"ID3"),), ((0, b"\xff\xfb"),), ((0, b"\xff\xf3"),), ((0, b"\xff\xf2"),)),
+    ),
     FormatDef(_sig("ASF/WMV", ".wmv", "ASF media (WMV/WMA)"), (((0, b"\x30\x26\xb2\x75\x8e\x66\xcf\x11"),),)),
     FormatDef(_sig("GZIP", ".gz", "GZIP archive"), (((0, b"\x1f\x8b"),),)),
     FormatDef(_sig("RAR", ".rar", "RAR archive"), (((0, b"Rar!\x1a\x07\x00"),), ((0, b"Rar!\x1a\x07\x01"),))),

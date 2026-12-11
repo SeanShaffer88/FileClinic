@@ -76,7 +76,7 @@ def save_copy(source: str | Path, destination: str | Path | None = None, new_ext
     verified = copy_hash == original_hash
     if not verified:
         destination.unlink(missing_ok=True)
-        raise IOError(f"Copy verification failed; partial copy removed: {destination}")
+        raise OSError(f"Copy verification failed; partial copy removed: {destination}")
 
     return CopyResult(
         source=source,

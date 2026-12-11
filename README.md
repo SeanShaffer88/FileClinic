@@ -64,4 +64,4 @@ python -m unittest discover -s tests -v
 
 ## Status
 
-Roadmap items above are implemented. Original files are never modified; only verified, reversible actions are offered.
+**Complete (v1.0.0).** All roadmap items are implemented and merged; CI runs the test suite on Linux and Windows for every push and PR. Original files are never modified; only verified, reversible actions are offered.
