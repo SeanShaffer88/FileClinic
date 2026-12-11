@@ -10,6 +10,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from .actions import show_in_folder
 from .diagnosis import Diagnosis, Verdict, diagnose
 from .safe_copy import propose_destination, save_copy
 
@@ -26,7 +27,7 @@ class FileClinicApp:
     def __init__(self, root: tk.Tk, initial_file: str | None = None) -> None:
         self.root = root
         self.root.title("FileClinic")
-        self.root.minsize(520, 320)
+        self.root.minsize(520, 360)
 
         self.current_file: Path | None = None
         self.current_diagnosis: Diagnosis | None = None
@@ -43,15 +44,19 @@ class FileClinicApp:
         open_button = ttk.Button(root, text="Open file…", command=self.open_dialog)
         open_button.pack(padx=12, pady=2, anchor="w")
 
-        self.diagnosis_text = tk.Text(root, height=5, wrap="word", state="disabled")
+        self.diagnosis_text = tk.Text(root, height=6, wrap="word", state="disabled")
         self.diagnosis_text.pack(fill="both", expand=True, padx=12, pady=6)
 
         self.destination_var = tk.StringVar(value="")
         self.destination_label = tk.Label(root, textvariable=self.destination_var, wraplength=480, justify="left")
         self.destination_label.pack(fill="x", padx=12, pady=2, anchor="w")
 
-        self.action_button = ttk.Button(root, text="", command=self.run_safe_action, state="disabled")
-        self.action_button.pack(padx=12, pady=(6, 12), anchor="w")
+        button_row = tk.Frame(root)
+        button_row.pack(padx=12, pady=(6, 12), anchor="w")
+        self.action_button = ttk.Button(button_row, text="", command=self.run_safe_action, state="disabled")
+        self.action_button.pack(side="left")
+        self.show_button = ttk.Button(button_row, text="Show in folder", command=self.run_show_in_folder, state="disabled")
+        self.show_button.pack(side="left", padx=(8, 0))
 
         if _HAS_DND:
             self.drop_label.drop_target_register(DND_FILES)
@@ -73,7 +78,13 @@ class FileClinicApp:
             return
         self.current_file = file_path
         self.current_diagnosis = diagnose(file_path)
-        self.set_diagnosis_text(self.current_diagnosis.message)
+        info = (
+            f"{self.current_diagnosis.message}\n"
+            f"Size: {self.current_diagnosis.file_size} bytes\n"
+            f"SHA-256: {self.current_diagnosis.sha256}"
+        )
+        self.set_diagnosis_text(info)
+        self.show_button.configure(state="normal")
 
         if self.current_diagnosis.verdict is Verdict.MISMATCH and self.current_diagnosis.safe_action:
             proposed = propose_destination(file_path, self.current_diagnosis.actual_format.extension)
@@ -93,6 +104,10 @@ class FileClinicApp:
         chosen = filedialog.askopenfilename(title="Choose a file to diagnose")
         if chosen:
             self.load_file(chosen)
+
+    def run_show_in_folder(self) -> None:
+        if self.current_file is not None:
+            show_in_folder(self.current_file)
 
     def run_safe_action(self) -> None:
         if self.current_file is None or self.current_diagnosis is None:
