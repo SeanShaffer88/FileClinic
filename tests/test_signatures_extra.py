@@ -94,11 +94,11 @@ class ShowInFolderTests(unittest.TestCase):
 
     def test_macos_command_reveals_file(self):
         cmd = build_show_command("/Users/x/photo.jpg", "Darwin")
-        self.assertEqual(cmd, ["open", "-R", "/Users/x/photo.jpg"])
+        self.assertEqual(cmd, ["open", "-R", str(Path("/Users/x/photo.jpg").resolve())])
 
     def test_linux_command_opens_folder(self):
         cmd = build_show_command("/home/x/photo.jpg", "Linux")
-        self.assertEqual(cmd, ["xdg-open", "/home/x"])
+        self.assertEqual(cmd, ["xdg-open", str(Path("/home/x/photo.jpg").resolve().parent)])
 
 
 if __name__ == "__main__":
