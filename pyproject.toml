@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fileclinic"
-version = "0.1.0"
+version = "1.0.0"
 description = "Explains why a file will not open and offers a safe, verified next step. Leaves the original alone."
 readme = "README.md"
 requires-python = ">=3.10"

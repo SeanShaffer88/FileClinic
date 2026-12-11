@@ -3,4 +3,4 @@
 The original file is never modified. Every action is verified and reversible.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
