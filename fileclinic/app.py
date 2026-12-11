@@ -55,7 +55,9 @@ class FileClinicApp:
         button_row.pack(padx=12, pady=(6, 12), anchor="w")
         self.action_button = ttk.Button(button_row, text="", command=self.run_safe_action, state="disabled")
         self.action_button.pack(side="left")
-        self.show_button = ttk.Button(button_row, text="Show in folder", command=self.run_show_in_folder, state="disabled")
+        self.show_button = ttk.Button(
+            button_row, text="Show in folder", command=self.run_show_in_folder, state="disabled"
+        )
         self.show_button.pack(side="left", padx=(8, 0))
 
         if _HAS_DND:

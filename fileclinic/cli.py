@@ -26,13 +26,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("file", nargs="?", help="Path to the file to diagnose.")
     parser.add_argument("--cli", action="store_true", help="Run in text mode instead of opening the window.")
-    parser.add_argument("--save-copy", action="store_true", help="Offer to save a copy with the true extension (CLI mode).")
+    parser.add_argument(
+        "--save-copy", action="store_true", help="Offer to save a copy with the true extension (CLI mode)."
+    )
     parser.add_argument("--show", action="store_true", help="Reveal the file in the OS file manager (CLI mode).")
     parser.add_argument("--yes", action="store_true", help="Skip the confirmation prompt in CLI mode.")
     return parser
 
 
-def run_cli(path: str, save_copy_requested: bool = False, show_requested: bool = False, assume_yes: bool = False) -> int:
+def run_cli(
+    path: str, save_copy_requested: bool = False, show_requested: bool = False, assume_yes: bool = False
+) -> int:
     file_path = Path(path)
     if not file_path.is_file():
         print(f"Error: no such file: {file_path}")
