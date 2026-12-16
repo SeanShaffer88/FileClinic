@@ -25,30 +25,51 @@ _EXTENSION_TO_FORMAT = {
     ".tif": "TIFF",
     ".tiff": "TIFF",
     ".ico": "ICO",
+    ".svg": "SVG",
     ".pdf": "PDF",
+    ".rtf": "RTF document",
     ".mp3": "MP3",
     ".flac": "FLAC",
     ".ogg": "OGG",
     ".wav": "WAV",
+    ".m4a": "M4A",
     ".avi": "AVI",
     ".mp4": "MP4",
-    ".m4a": "MP4",
     ".mov": "QuickTime",
+    ".mkv": "MKV",
+    ".webm": "WebM",
+    ".heic": "HEIC",
+    ".heif": "HEIF",
+    ".avif": "AVIF",
     ".wmv": "ASF/WMV",
     ".wma": "ASF/WMV",
     ".gz": "GZIP",
+    ".bz2": "BZ2 archive",
+    ".xz": "XZ archive",
+    ".tar": "TAR archive",
     ".zip": "ZIP",
     ".rar": "RAR",
     ".7z": "7-Zip",
     ".docx": "DOCX",
     ".xlsx": "XLSX",
     ".pptx": "PPTX",
+    ".doc": "Word 97-2003 document",
+    ".xls": "Excel 97-2003 workbook",
+    ".ppt": "PowerPoint 97-2003 presentation",
     ".odt": "ODF document",
+    ".ods": "OpenDocument spreadsheet",
+    ".odp": "OpenDocument presentation",
     ".exe": "PE executable",
     ".dll": "PE executable",
+    ".wasm": "WebAssembly",
+    ".iso": "ISO-9660 image",
     ".db": "SQLite",
     ".sqlite": "SQLite",
 }
+
+# Same container family: an extension expecting one does not mismatch
+# content proving the other (.m4a audio routinely carries an MP4 brand).
+_COMPATIBLE_FORMATS = {frozenset({"M4A", "MP4"})}
 
 
 class Verdict(Enum):
@@ -92,7 +113,28 @@ def diagnose(path: str | Path) -> Diagnosis:
             sha256=sha256,
         )
 
-    if expected is not None and expected != actual.format_name:
+    if expected is None:
+        # Known content, but nothing to compare it against: a mismatch cannot
+        # be claimed (and a match must not be invented either).
+        if path.suffix:
+            detail = f"the extension {path.suffix} is not recognized"
+        else:
+            detail = "the file has no extension"
+        return Diagnosis(
+            verdict=Verdict.NOT_ENOUGH_EVIDENCE,
+            file_name=path.name,
+            expected_format=None,
+            actual_format=actual,
+            message=(
+                f"Not enough evidence. Contents are {actual.format_name} "
+                f"but {detail}. Cannot diagnose."
+            ),
+            safe_action=None,
+            file_size=file_size,
+            sha256=sha256,
+        )
+
+    if expected != actual.format_name and frozenset((expected, actual.format_name)) not in _COMPATIBLE_FORMATS:
         return Diagnosis(
             verdict=Verdict.MISMATCH,
             file_name=path.name,

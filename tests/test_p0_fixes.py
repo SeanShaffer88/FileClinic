@@ -257,14 +257,24 @@ class GuiLoadFileTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_unreadable_file_shows_dialog_instead_of_crashing(self):
+    def _bare_app(self):
         app_obj = app_module.FileClinicApp.__new__(app_module.FileClinicApp)
         app_obj.current_file = None
         app_obj.current_diagnosis = None
+        app_obj._load_seq = 0
+        app_obj._copy_running = False
+        # Headless stand-in for the Tk root: dispatch runs the callback inline.
+        app_obj.root = types.SimpleNamespace(after=lambda _ms, callback: callback())
+        return app_obj
+
+    def test_unreadable_file_shows_dialog_instead_of_crashing(self):
+        app_obj = self._bare_app()
         with mock.patch.object(
             app_module, "diagnose", side_effect=PermissionError(13, "denied")
         ), mock.patch.object(app_module, "messagebox") as messagebox_mock:
-            app_obj.load_file(self.path)
+            worker = app_obj.load_file(self.path)
+            worker.join(timeout=5)
+            self.assertFalse(worker.is_alive())
         messagebox_mock.showerror.assert_called_once()
         self.assertIsNone(app_obj.current_file)
         self.assertIsNone(app_obj.current_diagnosis)

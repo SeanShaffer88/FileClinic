@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "fileclinic"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Explains why a file will not open and offers a safe, verified next step. Leaves the original alone."
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
 dependencies = []
 
 [project.optional-dependencies]
@@ -18,3 +19,6 @@ fileclinic = "fileclinic.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["fileclinic*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "fileclinic.__version__"}
