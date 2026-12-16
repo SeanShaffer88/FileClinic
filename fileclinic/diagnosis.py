@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from .integrity import check_integrity
 from .safe_copy import sha256_of
 from .signatures import Signature, detect_format
 
@@ -100,12 +101,21 @@ def expected_format_for(extension: str) -> str | None:
     return _EXTENSION_TO_FORMAT.get(extension.lower())
 
 
+def _with_warnings(message: str, warnings: tuple[str, ...]) -> str:
+    if not warnings:
+        return message
+    return message + "\n" + "\n".join(f"Warning: {note}" for note in warnings)
+
+
 def diagnose(path: str | Path) -> Diagnosis:
     path = Path(path)
     actual = detect_format(path)
     expected = expected_format_for(path.suffix)
     file_size = path.stat().st_size
     sha256 = sha256_of(path)
+    # Structural damage never changes the verdict; it is reported as
+    # warnings alongside it (evidence-first: only proven problems note).
+    warnings = check_integrity(path, actual) if actual is not None else ()
 
     if actual is None:
         return Diagnosis(
@@ -113,7 +123,7 @@ def diagnose(path: str | Path) -> Diagnosis:
             file_name=path.name,
             expected_format=expected,
             actual_format=None,
-            message="Not enough evidence. Cannot diagnose.",
+            message=_with_warnings("Not enough evidence. Cannot diagnose.", warnings),
             safe_action=None,
             file_size=file_size,
             sha256=sha256,
@@ -131,9 +141,10 @@ def diagnose(path: str | Path) -> Diagnosis:
             file_name=path.name,
             expected_format=None,
             actual_format=actual,
-            message=(
+            message=_with_warnings(
                 f"Not enough evidence. Contents are {actual.format_name} "
-                f"but {detail}. Cannot diagnose."
+                f"but {detail}. Cannot diagnose.",
+                warnings,
             ),
             safe_action=None,
             file_size=file_size,
@@ -146,9 +157,10 @@ def diagnose(path: str | Path) -> Diagnosis:
             file_name=path.name,
             expected_format=expected,
             actual_format=actual,
-            message=(
+            message=_with_warnings(
                 f"File is named {path.name} but contents are {actual.format_name}. "
-                f"Windows expects {expected}."
+                f"Windows expects {expected}.",
+                warnings,
             ),
             safe_action=f"Save a {actual.format_name} copy",
             file_size=file_size,
@@ -160,7 +172,10 @@ def diagnose(path: str | Path) -> Diagnosis:
         file_name=path.name,
         expected_format=expected,
         actual_format=actual,
-        message=f"File is named {path.name} and contents are {actual.format_name}. No mismatch detected.",
+        message=_with_warnings(
+            f"File is named {path.name} and contents are {actual.format_name}. No mismatch detected.",
+            warnings,
+        ),
         safe_action=None,
         file_size=file_size,
         sha256=sha256,

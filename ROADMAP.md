@@ -7,7 +7,7 @@ FileClinic can explain a mismatch, such as a WebP image named `photo.jpg`, and s
 ## Next checks
 
 - Walk the manual clean-Windows checklist in [RELEASING.md](RELEASING.md). CI already builds the executable and smoke-tests it on every push.
-- Test damaged files, unclear file types, and folders that cannot be written to. If the evidence is not enough, do not guess.
+- Damaged-file detection now covers PNG/JPEG/GIF/PDF end markers, ZIP central directories, ISO BMFF box structure, and TAR headers — extend it to more archives (RAR/7z) and media containers, and spot-check unclear file types by hand. If the evidence is not enough, do not guess.
 - Verify that saving a copy never replaces an existing file, even when the first suggested name is already taken.
 
 See the [supported file types](README.md#detected-content-formats).
