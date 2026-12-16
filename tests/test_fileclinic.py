@@ -7,7 +7,7 @@ from fileclinic.diagnosis import Verdict, diagnose
 from fileclinic.safe_copy import propose_destination, save_copy, sha256_of
 from fileclinic.signatures import detect_format
 
-WEBP_BYTES = b"RIFF" + (512).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64
+WEBP_BYTES = b"RIFF" + (72).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64
 JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 64
 
 
@@ -119,6 +119,17 @@ class SafeCopyTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             save_copy(source, existing)
         self.assertEqual(existing.read_bytes(), b"keep me")
+
+    def test_save_copy_moves_past_a_taken_first_name(self):
+        # Roadmap: even when the first suggested name is already taken,
+        # auto-destination lands on the next free name — nothing replaced.
+        source = self.write("photo.jpg", WEBP_BYTES)
+        taken = self.write("photo.webp", b"keep me")
+        result = save_copy(source)
+        self.assertEqual(result.destination, self.dir / "photo (1).webp")
+        self.assertEqual(result.destination.read_bytes(), WEBP_BYTES)
+        self.assertEqual(taken.read_bytes(), b"keep me")
+        self.assertEqual(source.read_bytes(), WEBP_BYTES)
 
     def test_save_copy_refuses_same_path_as_source(self):
         source = self.write("photo.webp", WEBP_BYTES)

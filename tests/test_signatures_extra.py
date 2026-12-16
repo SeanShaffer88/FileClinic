@@ -77,7 +77,7 @@ class ExtraSignatureTests(unittest.TestCase):
         self.assertIsNone(result.safe_action)
 
     def test_mismatch_with_new_format(self):
-        path = self.write("song.mp3", b"RIFF" + (512).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64)
+        path = self.write("song.mp3", b"RIFF" + (72).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64)
         result = diagnose(path)
         self.assertEqual(result.verdict, Verdict.MISMATCH)
         self.assertEqual(

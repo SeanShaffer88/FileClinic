@@ -15,7 +15,7 @@ from pathlib import Path
 from fileclinic.safe_copy import save_copy
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-WEBP_BYTES = b"RIFF" + (512).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64
+WEBP_BYTES = b"RIFF" + (72).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 

@@ -206,12 +206,205 @@ class TarIntegrityTests(IntegrityTestCase):
         self.assertIn("checksum", result.message)
 
 
-class UntouchedFormatsTests(IntegrityTestCase):
-    def test_webp_and_unknown_formats_have_no_integrity_notes(self):
-        # Formats without a checker in this release stay silent.
-        webp = self.write("photo.jpg", b"RIFF" + (512).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64)
+def _7z_bytes(
+    next_offset: int = 0, blob: bytes = b"\x00" * 8, *, corrupt_start_crc=False, corrupt_blob_crc=False
+) -> bytes:
+    """Minimal 7z: fixed start header pointing at ``blob`` at ``next_offset``."""
+    next_crc = zlib.crc32(blob) & 0xFFFFFFFF
+    if corrupt_blob_crc:
+        next_crc ^= 0xFF
+    start = next_offset.to_bytes(8, "little") + len(blob).to_bytes(8, "little") + next_crc.to_bytes(4, "little")
+    start_crc = zlib.crc32(start) & 0xFFFFFFFF
+    if corrupt_start_crc:
+        start_crc ^= 0xFF
+    return b"7z\xbc\xaf\x27\x1c" + b"\x00\x04" + start_crc.to_bytes(4, "little") + start + blob
+
+
+def _rar4_block(block_type: int, flags: int = 0, body: bytes = b"") -> bytes:
+    """One RAR4 block: CRC(2) + type + flags + head-size + body."""
+    head_size = 7 + len(body)
+    payload = bytes([block_type]) + flags.to_bytes(2, "little") + head_size.to_bytes(2, "little") + body
+    crc = (zlib.crc32(payload) & 0xFFFF).to_bytes(2, "little")
+    return crc + payload
+
+
+def _rar5_block(block_type: int, flags: int = 0) -> bytes:
+    """One RAR5 block: crc32(4) + vint header-size + vint type + vint flags."""
+    body = bytes([block_type, flags])  # both < 128: single-byte vints
+    return b"\x00\x00\x00\x00" + bytes([len(body)]) + body
+
+
+def _ogg_page(data: bytes = b"\x01") -> bytes:
+    """One Ogg page (BOS) with a correct page CRC."""
+    page = (
+        b"OggS"
+        + b"\x00"  # version
+        + b"\x02"  # header type: BOS
+        + b"\x00" * 8  # granule position
+        + (1).to_bytes(4, "little")  # serial
+        + (0).to_bytes(4, "little")  # sequence
+        + b"\x00" * 4  # crc placeholder
+        + bytes([1, len(data)])  # one segment covering all of data
+        + data
+    )
+    crc = zlib.crc32(page) & 0xFFFFFFFF
+    return page[:22] + crc.to_bytes(4, "little") + page[26:]
+
+
+_ASF_HEADER_GUID = bytes.fromhex("3026B2758E66CF11A6D900AA0062CE6C")
+
+
+def _asf_bytes(obj_size: int | None = None, total: int = 64) -> bytes:
+    size = total if obj_size is None else obj_size
+    return _ASF_HEADER_GUID + size.to_bytes(8, "little") + b"\x00" * (total - 24)
+
+
+def _wav_bytes(declared: int | None = None) -> bytes:
+    fmt = b"fmt " + (16).to_bytes(4, "little") + b"\x00" * 16
+    data = b"data" + (4).to_bytes(4, "little") + b"\x01\x02\x03\x04"
+    body = b"WAVE" + fmt + data
+    return b"RIFF" + (len(body) if declared is None else declared).to_bytes(4, "little") + body
+
+
+class SevenZipIntegrityTests(IntegrityTestCase):
+    def test_well_formed_7z_has_no_warning(self):
+        result = self.diagnose_bytes("bundle.7z", _7z_bytes())
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_bad_start_header_crc_warns(self):
+        result = self.diagnose_bytes("bundle.7z", _7z_bytes(corrupt_start_crc=True))
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("start header checksum", result.message)
+
+    def test_header_past_eof_warns(self):
+        result = self.diagnose_bytes("bundle.7z", _7z_bytes(next_offset=10_000))
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+    def test_bad_header_crc_warns(self):
+        result = self.diagnose_bytes("bundle.7z", _7z_bytes(corrupt_blob_crc=True))
+        self.assertIn("Warning:", result.message)
+        self.assertIn("header checksum", result.message)
+
+
+class RarIntegrityTests(IntegrityTestCase):
+    def test_well_formed_rar4_has_no_warning(self):
+        data = b"Rar!\x1a\x07\x00" + _rar4_block(0x73, 0, b"\x00" * 6) + _rar4_block(0x7B)
+        result = self.diagnose_bytes("bundle.rar", data)
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_rar4_without_endarc_warns(self):
+        data = b"Rar!\x1a\x07\x00" + _rar4_block(0x73, 0, b"\x00" * 6)
+        result = self.diagnose_bytes("bundle.rar", data)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("end-of-archive block missing", result.message)
+
+    def test_rar4_block_past_eof_warns(self):
+        bogus = b"\x00\x00" + b"\x73" + b"\x00\x00" + (9999).to_bytes(2, "little") + b"\x00" * 6
+        result = self.diagnose_bytes("bundle.rar", b"Rar!\x1a\x07\x00" + bogus)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+    def test_rar4_trailing_data_after_endarc_warns(self):
+        data = b"Rar!\x1a\x07\x00" + _rar4_block(0x73, 0, b"\x00" * 6) + _rar4_block(0x7B) + b"junk"
+        result = self.diagnose_bytes("bundle.rar", data)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("after its end-of-archive", result.message)
+
+    def test_well_formed_rar5_has_no_warning(self):
+        data = b"Rar!\x1a\x07\x01\x00" + _rar5_block(1) + _rar5_block(0x7B)
+        result = self.diagnose_bytes("bundle.rar", data)
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_rar5_header_past_eof_warns(self):
+        # Header-size vint claims 200 bytes that do not exist.
+        bad = b"\x00\x00\x00\x00" + b"\xc8\x01" + b"\x01\x00"
+        result = self.diagnose_bytes("bundle.rar", b"Rar!\x1a\x07\x01\x00" + bad)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+    def test_rar5_without_endarc_warns(self):
+        data = b"Rar!\x1a\x07\x01\x00" + _rar5_block(1)
+        result = self.diagnose_bytes("bundle.rar", data)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("end-of-archive block missing", result.message)
+
+
+class OggIntegrityTests(IntegrityTestCase):
+    def test_well_formed_ogg_has_no_warning(self):
+        result = self.diagnose_bytes("track.ogg", _ogg_page())
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_bad_page_crc_warns(self):
+        page = bytearray(_ogg_page(b"\x01" * 10))
+        page[-1] ^= 0xFF  # corrupt payload after the CRC was computed
+        result = self.diagnose_bytes("track.ogg", bytes(page))
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("checksum", result.message)
+
+    def test_truncated_page_warns(self):
+        result = self.diagnose_bytes("track.ogg", _ogg_page(b"\x01" * 10)[:-5])
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+
+class AsfIntegrityTests(IntegrityTestCase):
+    def test_well_formed_asf_has_no_warning(self):
+        result = self.diagnose_bytes("clip.wmv", _asf_bytes())
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_object_past_eof_warns(self):
+        result = self.diagnose_bytes("clip.wmv", _asf_bytes(obj_size=9999))
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+
+class RiffIntegrityTests(IntegrityTestCase):
+    def test_well_formed_wav_has_no_warning(self):
+        result = self.diagnose_bytes("voice.wav", _wav_bytes())
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_wav_declared_size_past_eof_warns(self):
+        result = self.diagnose_bytes("voice.wav", _wav_bytes(declared=500))
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+    def test_wav_chunk_past_declared_size_warns(self):
+        # Declared size ends inside the data chunk: header fits, payload does not.
+        result = self.diagnose_bytes("voice.wav", _wav_bytes(declared=36))
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the declared size", result.message)
+
+    def test_webp_with_correct_riff_size_has_no_warning(self):
+        webp = self.write("photo.webp", b"RIFF" + (72).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64)
         result = diagnose(webp)
-        self.assertEqual(result.verdict, Verdict.MISMATCH)
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_webp_with_bogus_riff_size_warns(self):
+        # The old fixture size (512 vs 80 actual bytes) is exactly the damage
+        # this check exists to catch — hence the corrected fixtures elsewhere.
+        webp = self.write("photo.webp", b"RIFF" + (512).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64)
+        result = diagnose(webp)
+        self.assertIn("Warning:", result.message)
+        self.assertIn("past the end", result.message)
+
+
+class UncheckedFormatsTests(IntegrityTestCase):
+    def test_format_without_a_checker_has_no_integrity_notes(self):
+        # FLAC has no structural checker in this release: silence is not approval.
+        flac = self.write("track.flac", b"fLaC" + b"\x00" * 32)
+        result = diagnose(flac)
+        self.assertEqual(result.verdict, Verdict.MATCH)
         self.assertNotIn("Warning:", result.message)
 
 
