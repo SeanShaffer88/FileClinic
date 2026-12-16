@@ -5,7 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-16
+
+First release: P0 hardening, P1 correctness fixes, P2 coverage, and the
+release pipeline itself.
 
 ### Added
 
@@ -17,7 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   brands are detected as M4A, and M4A/MP4 are treated as the same container
   family so audio files are not flagged as mismatches.
 - GitHub Actions CI: unit tests on Ubuntu and Windows across Python
-  3.10–3.12, plus a byte-compile step.
+  3.10–3.12, a byte-compile step, and a Windows job that builds the
+  PyInstaller executable and smoke-tests it.
+- Release pipeline: pushing a `v*` tag runs the suite, builds and
+  smoke-tests the Windows executable, and publishes a GitHub release with
+  the zip attached (see `RELEASING.md`).
 - MIT license (`LICENSE`) and this changelog.
 
 ### Changed
@@ -63,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one-file-at-a-time message instead of failing to find a single mangled
   path; braced paths containing spaces parse correctly.
 
-## [0.1.0] - Unreleased baseline
+## [0.1.0] - Pre-release baseline (never published)
 
 Initial roadmap implementation: magic-number diagnosis, mismatch explained
 with size + SHA-256, SHA-256-verified never-overwrite copy, show in

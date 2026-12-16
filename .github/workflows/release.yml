@@ -1,0 +1,59 @@
+name: Release
+
+# Push a version tag (v*) on main to publish a GitHub release with the
+# Windows executable attached. See RELEASING.md for the full process.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: python -m pip install pyinstaller tkinterdnd2
+
+      - name: Run test suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Build executable
+        run: python -m PyInstaller --clean --noconfirm fileclinic.spec
+
+      - name: Smoke test executable
+        shell: bash
+        run: |
+          python -c "from pathlib import Path; Path('photo.jpg').write_bytes(b'RIFF' + (512).to_bytes(4, 'little') + b'WEBPVP8 ' + b'\x00' * 64)"
+          timeout 120 ./dist/FileClinic/FileClinic.exe --cli --save-copy --yes photo.jpg
+          test -f photo.webp
+          test -f photo.jpg
+          set +e
+          timeout 120 ./dist/FileClinic/FileClinic.exe --cli does-not-exist.jpg
+          code=$?
+          set -e
+          test "$code" -eq 2
+
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path dist/FileClinic -DestinationPath FileClinic-windows-x64.zip -Force
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" FileClinic-windows-x64.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" FileClinic-windows-x64.zip \
+              --generate-notes \
+              --title "$GITHUB_REF_NAME"
+          fi
