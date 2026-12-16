@@ -15,6 +15,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from .signatures import detect_format
+
 CHUNK_SIZE = 1024 * 1024
 
 
@@ -52,14 +54,27 @@ def propose_destination(source: str | Path, new_extension: str) -> Path:
     return candidate
 
 
-def save_copy(source: str | Path, destination: str | Path | None = None, new_extension: str = ".webp") -> CopyResult:
+def save_copy(source: str | Path, destination: str | Path | None = None, new_extension: str | None = None) -> CopyResult:
     """Copy ``source`` byte-for-byte to ``destination`` and verify by SHA-256.
+
+    When ``destination`` is not given, a destination is proposed next to the
+    source: with ``new_extension`` if given, otherwise with the extension of
+    the content's detected format (evidence-first — an undetectable content
+    raises ``ValueError`` rather than guessing an extension).
 
     The destination is created exclusively: if it somehow appears between
     proposal and write, ``FileExistsError`` is raised instead of overwriting.
     """
     source = Path(source)
     if destination is None:
+        if new_extension is None:
+            detected = detect_format(source)
+            if detected is None:
+                raise ValueError(
+                    "Cannot determine a destination extension from the content; "
+                    "pass new_extension explicitly."
+                )
+            new_extension = detected.extension
         destination = propose_destination(source, new_extension)
     destination = Path(destination)
 

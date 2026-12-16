@@ -8,12 +8,13 @@ A Windows tool that explains why a file will not open and offers a safe next ste
 - [x] **Broader format coverage** — magic-number detection for images, audio, video, archives, Office/ODF (ZIP-sniffed) and executables (see below).
 - [x] **More safe actions** — every diagnosis reports size + SHA-256; **Show in folder** reveals the file in the OS file manager; the verified copy action now works for any detected mismatch.
 - [x] **Windows packaging** — PyInstaller build producing a standalone `FileClinic.exe`.
+- [x] **Hardening & coverage** — evidence-first signature checks (no `BM`/`MZ` or ZIP-marker false positives), unknown extensions report "Not enough evidence" instead of a match, diagnosis and copy run off the UI thread, multi-file drops handled, CI on push.
 
 [File Viewer Plus file identification](https://fileviewerplus.com/support/file_identification) is a reference. FileClinic focuses on turning the diagnosis into a verified, reversible action.
 
 ## Detected content formats
 
-WebP, WAV, AVI (RIFF containers); MP4, QuickTime (ftyp brand); JPEG, PNG, GIF, BMP, TIFF, ICO; PDF; MP3 (ID3 or frame sync), FLAC, OGG, ASF/WMV; GZIP, RAR, 7-Zip, ZIP — refined to DOCX/XLSX/PPTX/Office or ODF when the ZIP markers are present; PE executables (`.exe`/`.dll`), ELF, SQLite.
+WebP, WAV, AVI (RIFF containers); MP4, QuickTime, M4A, HEIC/HEIF/AVIF (ISO BMFF ftyp brands); JPEG, PNG, GIF, BMP, TIFF, ICO, SVG; PDF, RTF; MP3 (ID3 or frame sync), FLAC, OGG, ASF/WMV; GZIP, BZIP2, XZ, RAR, 7-Zip, TAR, ZIP — refined to DOCX/XLSX/PPTX/Office or ODT/ODS/ODP from the archive's entry names; MKV/WebM (EBML); PE executables (`.exe`/`.dll`), ELF, SQLite, WebAssembly, ISO-9660; legacy OLE Word/Excel/PowerPoint 97-2003 (`.doc`/`.xls`/`.ppt`).
 
 ## Usage
 
@@ -36,7 +37,7 @@ python -m fileclinic --cli photo.jpg --show
 
 1. The dropped/opened file's first bytes are read (magic numbers).
 2. Extension and content are compared. Mismatch example: "File is named photo.jpg but contents are WebP. Windows expects JPEG."
-3. If the signature is unclear, the tool says "Not enough evidence. Cannot diagnose." and offers no action.
+3. If the signature is unclear — or the extension is not recognized — the tool says "Not enough evidence. Cannot diagnose." and offers no action. It never guesses.
 4. **Save a &lt;format&gt; copy** proposes a destination first (`photo.webp` in the same folder; `photo (1).webp`, … if taken). An existing file is never overwritten.
 5. The copy is byte-for-byte (no conversion) and verified by comparing SHA-256 of original and copy. The original is never modified.
 6. **Show in folder** opens the OS file manager with the file selected (Windows: `explorer /select`).
@@ -64,4 +65,8 @@ python -m unittest discover -s tests -v
 
 ## Status
 
-Roadmap items above are implemented. Original files are never modified; only verified, reversible actions are offered.
+Roadmap items above are implemented. Original files are never modified; only verified, reversible actions are offered. See [CHANGELOG.md](CHANGELOG.md) for the full change history.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

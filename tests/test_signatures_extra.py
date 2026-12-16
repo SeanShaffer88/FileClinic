@@ -48,8 +48,18 @@ class ExtraSignatureTests(unittest.TestCase):
         self.assertEqual(detect_format(seven).format_name, "7-Zip")
 
     def test_pe_executable(self):
-        path = self.write("a.exe", b"MZ" + b"\x00" * 64)
+        # A real PE: MZ stub with e_lfanew pointing at a PE\0\0 signature.
+        data = bytearray(0x90)
+        data[0:2] = b"MZ"
+        data[0x3C:0x40] = (0x80).to_bytes(4, "little")
+        data[0x80:0x84] = b"PE\x00\x00"
+        path = self.write("a.exe", bytes(data))
         self.assertEqual(detect_format(path).format_name, "PE executable")
+
+    def test_bare_mz_without_pe_header_is_not_enough_evidence(self):
+        # "MZ" is two bytes that any text file can start with.
+        path = self.write("notes.exe", b"MZ" + b"\x00" * 64)
+        self.assertIsNone(detect_format(path))
 
     def test_docx_sniffed_from_zip(self):
         path = self.write("a.docx", _zip_with_marker(b"word/"))
