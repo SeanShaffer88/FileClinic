@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- CLI `--version` flag.
+- M4B (`.m4b`) audiobook support: ftyp `m4b` brand detection, extension
+  mapping, and M4A/M4B/MP4 container-family compatibility.
+- Subprocess-level CLI integration tests (real `python -m fileclinic`
+  runs covering exit codes, closed stdin, and the end-to-end verified
+  copy) plus a POSIX read-only-destination test.
+- Dependabot configuration for GitHub Actions and pip dependencies.
+
+### Changed
+
+- The GUI shows "Diagnosing…" while a file is being hashed and reports
+  read errors in the text area as well as a dialog.
+- Passing or dropping a folder now answers "is a folder, not a file"
+  instead of "no such file" (CLI and GUI).
+
 ## [0.2.0] - 2026-12-16
 
 First release: P0 hardening, P1 correctness fixes, P2 coverage, and the

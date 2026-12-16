@@ -35,6 +35,9 @@ python -m fileclinic photo.jpg
 python -m fileclinic --cli photo.jpg
 python -m fileclinic --cli photo.jpg --save-copy
 python -m fileclinic --cli photo.jpg --show
+
+# Print the version
+python -m fileclinic --version
 ```
 
 ## How it works

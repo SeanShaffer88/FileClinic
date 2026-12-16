@@ -303,6 +303,8 @@ def _detect_ftyp(header: bytes) -> Signature | None:
         return _sig("HEIC", ".heic", "HEIC image (ISO BMFF)")
     if b"m4a " in brands or b"M4A " in brands:
         return _sig("M4A", ".m4a", "M4A audio (ISO BMFF)")
+    if b"m4b " in brands or b"M4B " in brands:
+        return _sig("M4B", ".m4b", "M4B audiobook (ISO BMFF)")
     if b"mif1" in brands or b"msf1" in brands:
         return _sig("HEIF", ".heif", "HEIF image (ISO BMFF)")
     return _sig("MP4", ".mp4", "MP4 media (ftyp box)")

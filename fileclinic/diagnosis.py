@@ -33,6 +33,7 @@ _EXTENSION_TO_FORMAT = {
     ".ogg": "OGG",
     ".wav": "WAV",
     ".m4a": "M4A",
+    ".m4b": "M4B",
     ".avi": "AVI",
     ".mp4": "MP4",
     ".mov": "QuickTime",
@@ -68,8 +69,13 @@ _EXTENSION_TO_FORMAT = {
 }
 
 # Same container family: an extension expecting one does not mismatch
-# content proving the other (.m4a audio routinely carries an MP4 brand).
-_COMPATIBLE_FORMATS = {frozenset({"M4A", "MP4"})}
+# content proving the other (.m4a audio routinely carries an MP4 brand;
+# .m4b audiobooks are the same ISO BMFF containers).
+_COMPATIBLE_FORMATS = {
+    frozenset({"M4A", "MP4"}),
+    frozenset({"M4B", "MP4"}),
+    frozenset({"M4A", "M4B"}),
+}
 
 
 class Verdict(Enum):
