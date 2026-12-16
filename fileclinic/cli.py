@@ -14,6 +14,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import __version__
 from .actions import show_in_folder
 from .diagnosis import Verdict, diagnose
 from .safe_copy import propose_destination, save_copy
@@ -29,11 +30,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--save-copy", action="store_true", help="Offer to save a copy with the true extension (CLI mode).")
     parser.add_argument("--show", action="store_true", help="Reveal the file in the OS file manager (CLI mode).")
     parser.add_argument("--yes", action="store_true", help="Skip the confirmation prompt in CLI mode.")
+    parser.add_argument("--version", action="version", version=f"fileclinic {__version__}")
     return parser
 
 
 def run_cli(path: str, save_copy_requested: bool = False, show_requested: bool = False, assume_yes: bool = False) -> int:
     file_path = Path(path)
+    if file_path.is_dir():
+        print(f"Error: {file_path} is a folder, not a file.")
+        return 2
     if not file_path.is_file():
         print(f"Error: no such file: {file_path}")
         return 2

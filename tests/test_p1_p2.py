@@ -224,6 +224,29 @@ class M4ACompatibilityTests(TempDirTestCase):
         self.assertEqual(diagnose(path).verdict, Verdict.MATCH)
 
 
+class M4BCompatibilityTests(TempDirTestCase):
+    """M4B audiobooks share the ISO BMFF container family."""
+
+    def test_m4b_brand_detected(self):
+        path = self.write("book.m4b", _ftyp(b"m4b ", b"isom"))
+        self.assertEqual(detect_format(path).format_name, "M4B")
+
+    def test_m4b_extension_maps_to_m4b(self):
+        self.assertEqual(expected_format_for(".m4b"), "M4B")
+
+    def test_m4b_file_with_m4b_brand_matches(self):
+        path = self.write("book.m4b", _ftyp(b"m4b "))
+        self.assertEqual(diagnose(path).verdict, Verdict.MATCH)
+
+    def test_m4b_file_with_mp4_brand_matches(self):
+        path = self.write("book.m4b", _ftyp(b"isom", b"m4b "))
+        self.assertEqual(diagnose(path).verdict, Verdict.MATCH)
+
+    def test_m4a_file_with_m4b_brand_matches(self):
+        path = self.write("track.m4a", _ftyp(b"m4b "))
+        self.assertEqual(diagnose(path).verdict, Verdict.MATCH)
+
+
 class NewFormatTests(TempDirTestCase):
     """P2: format coverage additions."""
 
@@ -439,6 +462,14 @@ class GuiBehaviorTests(unittest.TestCase):
         with mock.patch.object(app_obj, "load_file") as load_mock:
             app_obj.on_drop(event)
         load_mock.assert_called_once_with("C:\\my pics\\photo.jpg")
+
+    def test_folder_load_shows_friendly_dialog(self):
+        app_obj = self._bare_app()
+        with mock.patch.object(app_module, "messagebox") as messagebox_mock:
+            worker = app_obj.load_file(Path(self.tmp.name))
+        self.assertIsNone(worker)
+        messagebox_mock.showerror.assert_called_once()
+        self.assertIn("folder, not a file", messagebox_mock.showerror.call_args[0][1])
 
     def test_diagnosis_completes_in_background(self):
         app_obj = self._bare_app()

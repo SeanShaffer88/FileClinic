@@ -263,6 +263,7 @@ class GuiLoadFileTests(unittest.TestCase):
         app_obj.current_diagnosis = None
         app_obj._load_seq = 0
         app_obj._copy_running = False
+        app_obj.diagnosis_text = mock.MagicMock()
         # Headless stand-in for the Tk root: dispatch runs the callback inline.
         app_obj.root = types.SimpleNamespace(after=lambda _ms, callback: callback())
         return app_obj

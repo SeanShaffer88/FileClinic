@@ -124,9 +124,13 @@ class FileClinicApp:
         callers — chiefly tests — can wait for completion.
         """
         file_path = Path(path)
+        if file_path.is_dir():
+            messagebox.showerror("FileClinic", f"That is a folder, not a file: {file_path}")
+            return None
         if not file_path.is_file():
             messagebox.showerror("FileClinic", f"No such file: {file_path}")
             return None
+        self.set_diagnosis_text("Diagnosing…")
         self._load_seq += 1
         seq = self._load_seq
         worker = threading.Thread(target=self._diagnose_worker, args=(file_path, seq), daemon=True)
@@ -146,6 +150,7 @@ class FileClinicApp:
             return  # superseded by a newer drop/open: ignore the stale result
         if error is not None:
             messagebox.showerror("FileClinic", f"Could not read file: {error}")
+            self.set_diagnosis_text(f"Could not read the file: {error}")
             return
         self.current_file = file_path
         self.current_diagnosis = diagnosis
