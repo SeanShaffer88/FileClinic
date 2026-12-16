@@ -4,18 +4,25 @@ from __future__ import annotations
 
 import platform
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def build_show_command(path: str | Path, system: str | None = None) -> list[str]:
-    """Build the OS command that reveals ``path`` in the file manager."""
+    """Build the OS command that reveals ``path`` in the file manager.
+
+    The path is resolved in the host filesystem namespace only when the
+    command targets this host — a command built for another OS keeps the
+    path verbatim, because there is nothing to resolve it against.
+    """
     system = system or platform.system()
-    path = str(Path(path).resolve())
+    raw = str(path)
+    if system == platform.system():
+        raw = str(Path(raw).resolve())
     if system == "Windows":
-        return ["explorer", "/select,", path]
+        return ["explorer", "/select,", raw]
     if system == "Darwin":
-        return ["open", "-R", path]
-    return ["xdg-open", str(Path(path).parent)]
+        return ["open", "-R", raw]
+    return ["xdg-open", str(PurePosixPath(raw).parent)]
 
 
 def show_in_folder(path: str | Path) -> None:
