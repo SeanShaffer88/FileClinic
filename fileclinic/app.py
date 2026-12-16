@@ -76,8 +76,13 @@ class FileClinicApp:
         if not file_path.is_file():
             messagebox.showerror("FileClinic", f"No such file: {file_path}")
             return
+        try:
+            diagnosis = diagnose(file_path)
+        except OSError as exc:
+            messagebox.showerror("FileClinic", f"Could not read file: {exc}")
+            return
         self.current_file = file_path
-        self.current_diagnosis = diagnose(file_path)
+        self.current_diagnosis = diagnosis
         info = (
             f"{self.current_diagnosis.message}\n"
             f"Size: {self.current_diagnosis.file_size} bytes\n"
@@ -106,8 +111,12 @@ class FileClinicApp:
             self.load_file(chosen)
 
     def run_show_in_folder(self) -> None:
-        if self.current_file is not None:
+        if self.current_file is None:
+            return
+        try:
             show_in_folder(self.current_file)
+        except OSError as exc:
+            messagebox.showerror("FileClinic", f"Could not show in folder: {exc}")
 
     def run_safe_action(self) -> None:
         if self.current_file is None or self.current_diagnosis is None:

@@ -38,34 +38,51 @@ def run_cli(path: str, save_copy_requested: bool = False, show_requested: bool =
         print(f"Error: no such file: {file_path}")
         return 2
 
-    result = diagnose(file_path)
+    try:
+        result = diagnose(file_path)
+    except OSError as exc:
+        print(f"Error: could not read file: {exc}")
+        return 2
     print(result.message)
     print(f"Size: {result.file_size} bytes")
     print(f"SHA-256: {result.sha256}")
 
+    show_failed = False
     if show_requested:
-        show_in_folder(file_path)
+        try:
+            show_in_folder(file_path)
+        except OSError as exc:
+            print(f"Error: could not show in folder: {exc}")
+            show_failed = True
 
     if result.verdict is not Verdict.MISMATCH or result.safe_action is None:
-        return 0
+        return 1 if show_failed else 0
 
     if not save_copy_requested:
         print(f"Safe next step available: {result.safe_action}. Re-run with --save-copy to proceed.")
-        return 0
+        return 1 if show_failed else 0
 
     destination = propose_destination(file_path, result.actual_format.extension)
     print(f"Proposed destination: {destination}")
     if not assume_yes:
-        answer = input("Save the copy to this destination? [y/N] ").strip().lower()
+        try:
+            answer = input("Save the copy to this destination? [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print("Aborted. Original untouched.")
+            return 1
         if answer not in {"y", "yes"}:
             print("Aborted. Original untouched.")
             return 1
 
-    outcome = save_copy(file_path, destination)
+    try:
+        outcome = save_copy(file_path, destination)
+    except (ValueError, OSError) as exc:
+        print(f"Error: copy not completed: {exc}")
+        return 1
     print(f"Verified copy saved (SHA-256 match: {outcome.sha256}).")
     print(f"New file: {outcome.destination}")
     print("Original untouched.")
-    return 0
+    return 1 if show_failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -75,10 +92,17 @@ def main(argv: list[str] | None = None) -> int:
             print("Error: --cli requires a file path.")
             return 2
         return run_cli(args.file, args.save_copy, args.show, args.yes)
-    if args.file:
-        launch_gui(args.file)
-        return 0
-    launch_gui()
+    try:
+        if args.file:
+            launch_gui(args.file)
+        else:
+            launch_gui()
+    except ImportError as exc:
+        print(f"Error: graphical interface unavailable: {exc}")
+        return 2
+    except Exception as exc:  # e.g. tkinter.TclError when no display is available
+        print(f"Error: could not open graphical interface: {exc}")
+        return 2
     return 0
 
 

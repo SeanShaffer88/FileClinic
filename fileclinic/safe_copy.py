@@ -69,10 +69,24 @@ def save_copy(source: str | Path, destination: str | Path | None = None, new_ext
         raise FileExistsError(f"Refusing to overwrite existing file: {destination}")
 
     original_hash = sha256_of(source)
-    with source.open("rb") as src, destination.open("xb") as dst:
-        shutil.copyfileobj(src, dst, CHUNK_SIZE)
+    # Create the destination exclusively first. If this fails (e.g. the file
+    # appeared between proposal and write), nothing was created by us, so
+    # there is nothing to clean up and the existing file must be left alone.
+    dst_handle = destination.open("xb")
+    # From here on we own the destination: any failure during the copy or
+    # verification must remove the partial file so it cannot be mistaken
+    # for a successful, verified copy.
+    try:
+        with source.open("rb") as src, dst_handle as dst:
+            shutil.copyfileobj(src, dst, CHUNK_SIZE)
+        copy_hash = sha256_of(destination)
+    except BaseException:
+        # Close before unlinking: on Windows an open handle would make the
+        # unlink fail and leave the partial copy behind. close() is idempotent.
+        dst_handle.close()
+        destination.unlink(missing_ok=True)
+        raise
 
-    copy_hash = sha256_of(destination)
     verified = copy_hash == original_hash
     if not verified:
         destination.unlink(missing_ok=True)
