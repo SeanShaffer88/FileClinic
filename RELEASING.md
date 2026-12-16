@@ -48,6 +48,8 @@ checklist:
 - [ ] **Show in folder** reveals the file in Explorer.
 - [ ] Closing the window leaves no background processes.
 
+See the [FileClinic 0.4.0 verification record](docs/verification/fileclinic-0.4.0-windows.md) for an example with completed results.
+
 ## Rollback
 
 A release can be unpublished or deleted from the GitHub Releases page.
