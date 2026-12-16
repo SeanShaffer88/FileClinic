@@ -1,6 +1,10 @@
 # FileClinic
 
+[![CI](https://github.com/SeanShaffer88/FileClinic/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanShaffer88/FileClinic/actions/workflows/ci.yml)
+
 A Windows tool that explains why a file will not open and offers a safe next step. It leaves the original alone.
+
+Prebuilt Windows executables are published on the [Releases page](https://github.com/SeanShaffer88/FileClinic/releases); see [RELEASING.md](RELEASING.md) for the release process.
 
 ## Roadmap
 
