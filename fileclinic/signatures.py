@@ -7,10 +7,16 @@ is ``None`` and callers must say "not enough evidence" rather than guess.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 SIGNATURE_READ_SIZE = 128
+# ZIP brand markers (e.g. "word/") live in local file header names, which can
+# sit well past the first 128 bytes when the archive's first entry is long.
+# Refine ZIP matches against a wider window so a real DOCX/XLSX is not
+# misdiagnosed as a plain ZIP.
+ZIP_REFINEMENT_READ_SIZE = 64 * 1024
 
 Check = tuple[int, bytes]
 Variant = tuple[Check, ...]
@@ -85,19 +91,39 @@ def _detect_zip_refined(header: bytes) -> Signature:
     return _ZIP
 
 
-def detect_format(path: str | Path) -> Signature | None:
-    """Return the detected content format, or ``None`` when evidence is unclear."""
-    with Path(path).open("rb") as handle:
-        header = handle.read(SIGNATURE_READ_SIZE)
-    if not header:
-        return None
+def _match_signature(header: bytes) -> Signature | None:
     for definition in FORMATS:
         if any(_variant_matches(header, variant) for variant in definition.variants):
             if definition.signature is _ZIP:
-                return _detect_zip_refined(header)
+                return _ZIP
             return definition.signature
     # MP3 frame sync without an ID3 header: first byte 0xFF, top 3 bits of the
     # second byte set.
     if header[0] == 0xFF and len(header) > 1 and (header[1] & 0xE0) == 0xE0:
         return _sig("MP3", ".mp3", "MP3 audio")
     return None
+
+
+def detect_format(path: str | Path) -> Signature | None:
+    """Return the detected content format, or ``None`` when evidence is unclear."""
+    with Path(path).open("rb") as handle:
+        header = handle.read(SIGNATURE_READ_SIZE)
+        if not header:
+            return None
+        signature = _match_signature(header)
+        if signature is not _ZIP:
+            return signature
+        # A ZIP container matched: scan a wider window for brand markers so the
+        # refinement is not limited to the first SIGNATURE_READ_SIZE bytes.
+        # The central directory at the end of the archive lists every entry
+        # name in plain text, so the tail is scanned too — markers then stay
+        # findable even when the first entry is larger than the head window.
+        handle.seek(0)
+        head = handle.read(ZIP_REFINEMENT_READ_SIZE)
+        handle.seek(0, os.SEEK_END)
+        size = handle.tell()
+        window = head
+        if size > ZIP_REFINEMENT_READ_SIZE:
+            handle.seek(size - ZIP_REFINEMENT_READ_SIZE)
+            window = head + handle.read(ZIP_REFINEMENT_READ_SIZE)
+        return _detect_zip_refined(window)
