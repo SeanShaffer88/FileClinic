@@ -18,7 +18,25 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run tests
-        run: python -m unittest discover -s tests -v
+        shell: bash
+        run: |
+          set +e
+          python -m unittest discover -s tests -v 2>&1 | tee test-output.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" -ne 0 ]; then
+            # Surface the failure digest as a check annotation (run logs are
+            # not always retrievable from API clients).
+            python -c "
+          import re
+          text = open('test-output.txt', encoding='utf-8', errors='replace').read()
+          blocks = [b for b in re.split(r'={10,}\n', text) if b.startswith(('FAIL:', 'ERROR:'))]
+          digest = '\n\n'.join(blocks) if blocks else text[-4000:]
+          digest = digest.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          print('::error::' + digest[:8000])
+          "
+          fi
+          exit $code
       - name: Byte-compile
         run: python -m compileall -q fileclinic fileclinic_app.py tests
 
