@@ -96,7 +96,10 @@ FORMATS: tuple[FormatDef, ...] = (
     FormatDef(_sig("RTF", ".rtf", "RTF document"), (((0, b"{\\rtf"),),)),
     FormatDef(_sig("FLAC", ".flac", "FLAC audio"), (((0, b"fLaC"),),)),
     FormatDef(_sig("OGG", ".ogg", "Ogg container (audio/video)"), (((0, b"OggS"),),)),
-    FormatDef(_sig("MP3", ".mp3", "MP3 audio"), (((0, b"ID3"),), ((0, b"\xff\xfb"),), ((0, b"\xff\xf3"),), ((0, b"\xff\xf2"),))),
+    FormatDef(
+        _sig("MP3", ".mp3", "MP3 audio"),
+        (((0, b"ID3"),), ((0, b"\xff\xfb"),), ((0, b"\xff\xf3"),), ((0, b"\xff\xf2"),)),
+    ),
     FormatDef(_sig("ASF/WMV", ".wmv", "ASF media (WMV/WMA)"), (((0, b"\x30\x26\xb2\x75\x8e\x66\xcf\x11"),),)),
     FormatDef(_sig("WebAssembly", ".wasm", "WebAssembly module"), (((0, b"\x00asm"), (4, b"\x01\x00\x00")),)),
     FormatDef(_sig("GZIP", ".gz", "GZIP archive"), (((0, b"\x1f\x8b"),),)),

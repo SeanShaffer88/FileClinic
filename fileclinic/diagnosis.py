@@ -142,8 +142,7 @@ def diagnose(path: str | Path) -> Diagnosis:
             expected_format=None,
             actual_format=actual,
             message=_with_warnings(
-                f"Not enough evidence. Contents are {actual.format_name} "
-                f"but {detail}. Cannot diagnose.",
+                f"Not enough evidence. Contents are {actual.format_name} but {detail}. Cannot diagnose.",
                 warnings,
             ),
             safe_action=None,
@@ -158,8 +157,7 @@ def diagnose(path: str | Path) -> Diagnosis:
             expected_format=expected,
             actual_format=actual,
             message=_with_warnings(
-                f"File is named {path.name} but contents are {actual.format_name}. "
-                f"Windows expects {expected}.",
+                f"File is named {path.name} but contents are {actual.format_name}. Windows expects {expected}.",
                 warnings,
             ),
             safe_action=f"Save a {actual.format_name} copy",

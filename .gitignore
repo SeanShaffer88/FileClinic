@@ -9,7 +9,7 @@ build/
 dist/
 
 # Virtual environments
-.venv/
+.venv*/
 venv/
 
 # Editors / OS

@@ -54,7 +54,9 @@ def propose_destination(source: str | Path, new_extension: str) -> Path:
     return candidate
 
 
-def save_copy(source: str | Path, destination: str | Path | None = None, new_extension: str | None = None) -> CopyResult:
+def save_copy(
+    source: str | Path, destination: str | Path | None = None, new_extension: str | None = None
+) -> CopyResult:
     """Copy ``source`` byte-for-byte to ``destination`` and verify by SHA-256.
 
     When ``destination`` is not given, a destination is proposed next to the
@@ -71,8 +73,7 @@ def save_copy(source: str | Path, destination: str | Path | None = None, new_ext
             detected = detect_format(source)
             if detected is None:
                 raise ValueError(
-                    "Cannot determine a destination extension from the content; "
-                    "pass new_extension explicitly."
+                    "Cannot determine a destination extension from the content; pass new_extension explicitly."
                 )
             new_extension = detected.extension
         destination = propose_destination(source, new_extension)
@@ -105,7 +106,7 @@ def save_copy(source: str | Path, destination: str | Path | None = None, new_ext
     verified = copy_hash == original_hash
     if not verified:
         destination.unlink(missing_ok=True)
-        raise IOError(f"Copy verification failed; partial copy removed: {destination}")
+        raise OSError(f"Copy verification failed; partial copy removed: {destination}")
 
     return CopyResult(
         source=source,

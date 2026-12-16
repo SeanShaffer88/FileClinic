@@ -449,9 +449,10 @@ class GuiBehaviorTests(unittest.TestCase):
     def test_multi_file_drop_shows_info_instead_of_mangling_paths(self):
         app_obj = self._bare_app()
         event = types.SimpleNamespace(data="{C:\\my pics\\a.png} {D:\\b.png}")
-        with mock.patch.object(app_module, "messagebox") as messagebox_mock, mock.patch.object(
-            app_obj, "load_file"
-        ) as load_mock:
+        with (
+            mock.patch.object(app_module, "messagebox") as messagebox_mock,
+            mock.patch.object(app_obj, "load_file") as load_mock,
+        ):
             app_obj.on_drop(event)
         messagebox_mock.showinfo.assert_called_once()
         load_mock.assert_not_called()
@@ -487,9 +488,10 @@ class GuiBehaviorTests(unittest.TestCase):
         app_obj = self._bare_app()
         app_obj.current_file = self.path
         app_obj.current_diagnosis = diagnose(self.path)
-        with mock.patch.object(app_module, "messagebox") as messagebox_mock, mock.patch.object(
-            app_module, "save_copy"
-        ) as save_mock:
+        with (
+            mock.patch.object(app_module, "messagebox") as messagebox_mock,
+            mock.patch.object(app_module, "save_copy") as save_mock,
+        ):
             messagebox_mock.askyesno.return_value = True
             outcome = mock.Mock(destination=self.path.with_name("photo.webp"))
             save_mock.return_value = outcome
@@ -507,8 +509,9 @@ class GuiBehaviorTests(unittest.TestCase):
         app_obj = self._bare_app()
         app_obj.current_file = self.path
         app_obj.current_diagnosis = diagnose(self.path)
-        with mock.patch.object(app_module, "messagebox") as messagebox_mock, mock.patch.object(
-            app_module, "save_copy", side_effect=OSError("disk full")
+        with (
+            mock.patch.object(app_module, "messagebox") as messagebox_mock,
+            mock.patch.object(app_module, "save_copy", side_effect=OSError("disk full")),
         ):
             messagebox_mock.askyesno.return_value = True
             worker = app_obj.run_safe_action()
