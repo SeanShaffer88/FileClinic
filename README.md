@@ -44,7 +44,7 @@ python -m fileclinic --version
 
 1. The dropped/opened file's first bytes are read (magic numbers).
 2. Extension and content are compared. Mismatch example: "File is named photo.jpg but contents are WebP. Windows expects JPEG."
-3. The file's structure is checked for damage — missing end markers (PNG/JPEG/GIF/PDF), an inconsistent ZIP central directory, truncated ISO BMFF boxes, corrupt TAR headers — and any findings are reported as warnings without changing the verdict.
+3. The file's structure is checked for damage — missing end markers (PNG/JPEG/GIF/PDF), an inconsistent ZIP central directory, truncated ISO BMFF boxes, corrupt TAR headers, broken 7z/RAR archive chains, bad Ogg page checksums, ASF object bounds, and RIFF size/chunk errors (WAV/WebP/AVI) — and any findings are reported as warnings without changing the verdict.
 4. If the signature is unclear — or the extension is not recognized — the tool says "Not enough evidence. Cannot diagnose." and offers no action. It never guesses.
 5. **Save a &lt;format&gt; copy** proposes a destination first (`photo.webp` in the same folder; `photo (1).webp`, … if taken). An existing file is never overwritten.
 6. The copy is byte-for-byte (no conversion) and verified by comparing SHA-256 of original and copy. The original is never modified.

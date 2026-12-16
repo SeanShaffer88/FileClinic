@@ -40,7 +40,7 @@ except Exception:  # pragma: no cover - defensive skip
     app_module = None
     _APP_IMPORTABLE = False
 
-WEBP = b"RIFF" + (64).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 48
+WEBP = b"RIFF" + (56).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 48
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 48
 UNKNOWN = b"\x12\x34\x56\x78" + b"no known signature here" + b"\x00" * 16
 

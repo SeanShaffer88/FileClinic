@@ -23,7 +23,7 @@ from fileclinic import cli
 from fileclinic.safe_copy import save_copy, sha256_of
 from fileclinic.signatures import detect_format
 
-WEBP_BYTES = b"RIFF" + (512).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64
+WEBP_BYTES = b"RIFF" + (72).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64
 
 # fileclinic.app imports tkinter at module level. In headless environments
 # without tkinter, install a minimal stub first so the GUI error-handling

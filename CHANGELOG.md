@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Integrity checks extended to archives and media containers**: 7z
+  (start-header and header CRC-32s plus bounds), RAR v4/v5 (the block
+  chain must end on an end-of-archive block exactly at EOF), Ogg (page
+  walk with per-page CRC-32), ASF/WMV (top-level object bounds), and
+  RIFF (declared-size bounds plus chunk walk for WAV/WebP/AVI).
+- Regression test: an auto-destination copy lands on `photo (1).webp`
+  when `photo.webp` already exists — the existing file and the original
+  are never touched.
+
+### Fixed
+
+- WebP/WAV test fixtures and the Windows build smoke test declared a
+  RIFF size larger than the actual payload; the size fields now match
+  the bytes (the new RIFF check would — correctly — have flagged them).
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

@@ -70,7 +70,7 @@ jobs:
       - name: Smoke test executable
         shell: bash
         run: |
-          python -c "from pathlib import Path; Path('photo.jpg').write_bytes(b'RIFF' + (512).to_bytes(4, 'little') + b'WEBPVP8 ' + b'\x00' * 64)"
+          python -c "from pathlib import Path; Path('photo.jpg').write_bytes(b'RIFF' + (72).to_bytes(4, 'little') + b'WEBPVP8 ' + b'\x00' * 64)"
           # Mismatched file: diagnose, save a verified copy (exit 0).
           timeout 120 ./dist/FileClinic/FileClinic.exe --cli --save-copy --yes photo.jpg
           test -f photo.webp
