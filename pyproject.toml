@@ -22,3 +22,10 @@ include = ["fileclinic*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "fileclinic.__version__"}
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP"]

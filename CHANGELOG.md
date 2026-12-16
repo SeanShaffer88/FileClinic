@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Structural integrity checks** (damage detection): `diagnose()` now
+  reports warnings when a file's own structure proves a problem —
+  missing PNG `IEND`, JPEG `FFD9` end marker, GIF trailer, or PDF
+  `%%EOF`; a missing or inconsistent ZIP central directory; ISO BMFF
+  boxes running past the end of the file (MP4/QuickTime/M4A/M4B/
+  HEIC/HEIF/AVIF); and invalid TAR headers or missing end-of-archive
+  marker. Verdicts are unchanged — a warning explains why a file may
+  not open even when its extension matches.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added

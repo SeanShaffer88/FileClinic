@@ -91,7 +91,9 @@ class FileClinicApp:
         button_row.pack(padx=12, pady=(6, 12), anchor="w")
         self.action_button = ttk.Button(button_row, text="", command=self.run_safe_action, state="disabled")
         self.action_button.pack(side="left")
-        self.show_button = ttk.Button(button_row, text="Show in folder", command=self.run_show_in_folder, state="disabled")
+        self.show_button = ttk.Button(
+            button_row, text="Show in folder", command=self.run_show_in_folder, state="disabled"
+        )
         self.show_button.pack(side="left", padx=(8, 0))
 
         if _HAS_DND:
@@ -141,7 +143,9 @@ class FileClinicApp:
         try:
             diagnosis = diagnose(file_path)
         except OSError as exc:
-            self._dispatch(lambda: self._finish_load(seq, file_path, None, exc))
+            # Capture now: `exc` is unbound once the except block exits, and
+            # the callback runs later on the Tk thread.
+            self._dispatch(lambda error=exc: self._finish_load(seq, file_path, None, error))
         else:
             self._dispatch(lambda: self._finish_load(seq, file_path, diagnosis, None))
 
@@ -154,11 +158,7 @@ class FileClinicApp:
             return
         self.current_file = file_path
         self.current_diagnosis = diagnosis
-        info = (
-            f"{diagnosis.message}\n"
-            f"Size: {diagnosis.file_size} bytes\n"
-            f"SHA-256: {diagnosis.sha256}"
-        )
+        info = f"{diagnosis.message}\nSize: {diagnosis.file_size} bytes\nSHA-256: {diagnosis.sha256}"
         self.set_diagnosis_text(info)
         self.show_button.configure(state="normal")
 
@@ -222,7 +222,7 @@ class FileClinicApp:
         try:
             outcome = save_copy(source, destination)
         except (FileExistsError, ValueError, OSError) as exc:
-            self._dispatch(lambda: self._finish_copy(diagnosis, None, exc))
+            self._dispatch(lambda error=exc: self._finish_copy(diagnosis, None, error))
         else:
             self._dispatch(lambda: self._finish_copy(diagnosis, outcome, None))
 

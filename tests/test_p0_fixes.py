@@ -165,9 +165,7 @@ class CliResilienceTests(unittest.TestCase):
 
     def test_save_copy_failure_reported_not_raised(self):
         with mock.patch("fileclinic.cli.save_copy", side_effect=OSError("disk full")):
-            code, out = self._run(
-                str(self.mismatch), save_copy_requested=True, assume_yes=True
-            )
+            code, out = self._run(str(self.mismatch), save_copy_requested=True, assume_yes=True)
         self.assertEqual(code, 1)
         self.assertIn("copy not completed", out)
 
@@ -270,9 +268,10 @@ class GuiLoadFileTests(unittest.TestCase):
 
     def test_unreadable_file_shows_dialog_instead_of_crashing(self):
         app_obj = self._bare_app()
-        with mock.patch.object(
-            app_module, "diagnose", side_effect=PermissionError(13, "denied")
-        ), mock.patch.object(app_module, "messagebox") as messagebox_mock:
+        with (
+            mock.patch.object(app_module, "diagnose", side_effect=PermissionError(13, "denied")),
+            mock.patch.object(app_module, "messagebox") as messagebox_mock,
+        ):
             worker = app_obj.load_file(self.path)
             worker.join(timeout=5)
             self.assertFalse(worker.is_alive())
@@ -283,9 +282,10 @@ class GuiLoadFileTests(unittest.TestCase):
     def test_show_in_folder_failure_shows_dialog_instead_of_crashing(self):
         app_obj = app_module.FileClinicApp.__new__(app_module.FileClinicApp)
         app_obj.current_file = self.path
-        with mock.patch.object(
-            app_module, "show_in_folder", side_effect=OSError("no xdg-open")
-        ), mock.patch.object(app_module, "messagebox") as messagebox_mock:
+        with (
+            mock.patch.object(app_module, "show_in_folder", side_effect=OSError("no xdg-open")),
+            mock.patch.object(app_module, "messagebox") as messagebox_mock,
+        ):
             app_obj.run_show_in_folder()
         messagebox_mock.showerror.assert_called_once()
 
