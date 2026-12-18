@@ -19,6 +19,20 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Validate tag and extract release notes
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v(\d+\.\d+\.\d+)$') { throw 'Invalid release tag' }
+          $version = $Matches[1]
+          $appVersion = python -c "from fileclinic import __version__; print(__version__)"
+          if ($LASTEXITCODE -ne 0 -or $version -cne $appVersion) { throw 'Tag and application version must match' }
+          $checker = Join-Path $env:RUNNER_TEMP 'release_changelog.py'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/SeanShaffer88/aitools/16b48394445ab9a57da8a25197fe002f05164c76/workflow_tools/release_changelog/release_changelog.py' -OutFile $checker
+          if ((Get-FileHash -LiteralPath $checker).Hash -ne 'dff8cb41c91f8d029023e3dd102b0f46f6a1ae1d2e45e8d1c55f531a556a5a03') { throw 'Changelog checker hash mismatch' }
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          python $checker $version --file CHANGELOG.md --extract $notes
+          if ($LASTEXITCODE -ne 0) { throw 'Release changelog validation failed' }
+
       - name: Install build dependencies
         run: python -m pip install pyinstaller tkinterdnd2
 
@@ -54,6 +68,6 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" FileClinic-windows-x64.zip --clobber
           else
             gh release create "$GITHUB_REF_NAME" FileClinic-windows-x64.zip \
-              --generate-notes \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
               --title "$GITHUB_REF_NAME"
           fi

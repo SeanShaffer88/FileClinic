@@ -5,7 +5,8 @@
 1. Bump `__version__` in `fileclinic/__init__.py`. It is the single source
    of truth: the wheel, the exe metadata, and this process all follow it.
 2. Move the `Unreleased` section in `CHANGELOG.md` under the new version
-   with today's date.
+   with the release date. Keep Added, Changed, Deprecated, Removed, Fixed,
+   and Security in this order. Use a lone hyphen for an empty section.
 3. Open a PR, get it reviewed and merged to `main`.
 4. Tag the merge commit on `main` and push the tag:
 
@@ -16,6 +17,7 @@
    ```
 
 5. The **Release** workflow (`.github/workflows/release.yml`) then:
+   - checks the tag and extracts its entry from `CHANGELOG.md`,
    - runs the full test suite on Windows,
    - builds the PyInstaller executable (`fileclinic.spec`),
    - smoke-tests the built exe: a mismatched file produces a verified
