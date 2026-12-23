@@ -18,11 +18,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   when `photo.webp` already exists — the existing file and the original
   are never touched.
 
+### Changed
+
+-
+
+### Deprecated
+
+-
+
+### Removed
+
+-
+
 ### Fixed
 
 - WebP/WAV test fixtures and the Windows build smoke test declared a
   RIFF size larger than the actual payload; the size fields now match
   the bytes (the new RIFF check would — correctly — have flagged them).
+
+### Security
+
+-
 
 ## [0.4.0] - 2026-12-16
 
@@ -43,12 +59,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   precedence (WebP vs RIFF family, QuickTime vs MP4, MP3 frame sync vs
   JPEG) and the CLI guarantees end to end.
 
+### Changed
+
+-
+
+### Deprecated
+
+-
+
+### Removed
+
+-
+
 ### Fixed
 
 - GUI worker error paths: an exception raised by `diagnose()` or
   `save_copy()` on a background thread now reaches the error dialog
   instead of crashing the callback with `NameError` (the deferred lambda
   referenced an unbound `exc`).
+
+### Security
+
+-
 
 ## [0.3.0] - 2026-12-16
 
@@ -69,13 +101,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passing or dropping a folder now answers "is a folder, not a file"
   instead of "no such file" (CLI and GUI).
 
-## [0.2.0] - 2026-12-16
+### Deprecated
 
-First release: P0 hardening, P1 correctness fixes, P2 coverage, and the
-release pipeline itself.
+-
+
+### Removed
+
+-
+
+### Fixed
+
+-
+
+### Security
+
+-
+
+## [0.2.0] - 2026-12-16
 
 ### Added
 
+- First release: P0 hardening, P1 correctness fixes, P2 coverage, and the
+  release pipeline itself.
 - **Format coverage:** SVG, HEIC/HEIF/AVIF (ISO BMFF ftyp brands), MKV/WebM
   (EBML DocType), TAR, BZIP2, XZ, RTF, WebAssembly, ISO-9660, ODS/ODP
   (OpenDocument subtypes), and legacy OLE Word/Excel/PowerPoint 97-2003
@@ -113,6 +160,14 @@ release pipeline itself.
   `fileclinic/__init__.py` (PEP 621 `dynamic`), and the setuptools build
   dependency is pinned (`setuptools==84.2.1`).
 
+### Deprecated
+
+-
+
+### Removed
+
+-
+
 ### Fixed
 
 - **Partial-copy cleanup (P0):** any failure during a copy or verification
@@ -133,6 +188,10 @@ release pipeline itself.
 - **Multi-file drops (P1):** dropping several files now shows a
   one-file-at-a-time message instead of failing to find a single mangled
   path; braced paths containing spaces parse correctly.
+
+### Security
+
+-
 
 ## [0.1.0] - Pre-release baseline (never published)
 
