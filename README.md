@@ -1,10 +1,26 @@
-# FileClinic
+<div align="center">
+
+<h1>FileClinic</h1>
+<p><strong>Understand an unfamiliar file before deciding what to do with it.</strong></p>
+<p><a href="https://github.com/SeanShaffer88/FileClinic/releases/download/v0.5.0/FileClinic-windows-x64.zip">Windows ZIP</a> · <a href="https://github.com/SeanShaffer88/FileClinic/releases/tag/v0.5.0">Release notes v0.5.0</a> · <a href="#quick-start">Quick start</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p><a href="https://github.com/SeanShaffer88/FileClinic/releases/tag/v0.5.0"><img src="https://img.shields.io/github/v/release/SeanShaffer88/FileClinic" alt="Latest release"></a>
+<a href="#quick-start"><img src="https://img.shields.io/badge/platform-Windows%20x64-555555" alt="Supported target"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/SeanShaffer88/FileClinic" alt="MIT license"></a>
+<a href="https://github.com/SeanShaffer88/FileClinic/releases"><img src="https://img.shields.io/github/downloads/SeanShaffer88/FileClinic/total?label=asset%20downloads" alt="Release asset downloads"></a>
+<a href="https://github.com/SeanShaffer88/FileClinic/actions/workflows/ci.yml"><img src="https://github.com/SeanShaffer88/FileClinic/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a></p>
+<p>Quick guides: <a href="#quick-start">English</a> · <a href="docs/i18n/README.es.md">Español</a> · <a href="docs/i18n/README.fr.md">Français</a> · <a href="docs/i18n/README.de.md">Deutsch</a> · <a href="docs/i18n/README.it.md">Italiano</a> · <a href="docs/i18n/README.pt-BR.md">Português (Brasil)</a> · <a href="docs/i18n/README.pl.md">Polski</a> · <a href="docs/i18n/README.ja.md">日本語</a> · <a href="docs/i18n/README.zh-Hans.md">简体中文</a></p>
+<p><sub>Localized quick guides are machine-assisted and pending native-language review; they do not imply app-interface localization.</sub></p>
+</div>
 
 [![CI](https://github.com/SeanShaffer88/FileClinic/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanShaffer88/FileClinic/actions/workflows/ci.yml)
 
 A Windows tool that explains why a file will not open and offers a safe next step. It leaves the original alone.
 
 Prebuilt Windows executables are published on the [Releases page](https://github.com/SeanShaffer88/FileClinic/releases); see [RELEASING.md](RELEASING.md) for the release process.
+
+## Quick start
+
+Download the Windows x64 ZIP linked above, extract it to a folder, and run FileClinic.exe. Open or drop a file to see its signature and the available safe action. A verified copy preserves the original bytes; it does not repair or convert a file. The source-build instructions below are separate.
 
 ## Roadmap
 
