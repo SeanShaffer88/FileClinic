@@ -339,12 +339,22 @@ def _walk_rar5(handle, size: int) -> tuple[str, ...]:
         total = (header_start - offset) + header_size + data_size
         if offset + total > size:
             return ("RAR5 block data runs past the end of the file; archive may be truncated",)
-        if block_type == 0x7B:  # ENDARC
+        if block_type == 5:  # RAR5 ENDARC (RAR4 uses 0x7B)
             if offset + total != size:
                 return ("RAR archive has data after its end-of-archive block; archive may be corrupted",)
             return ()
         offset += total
     return ("RAR end-of-archive block missing; archive may be truncated",)
+
+
+_REVERSE_BITS = bytes(int(f"{n:08b}"[::-1], 2) for n in range(256))
+
+
+def _ogg_crc(page: bytes) -> int:
+    # Ogg uses the same polynomial as zlib, but MSB first and without
+    # initial or final complements. Reflect each input byte and the result.
+    reflected = zlib.crc32(page.translate(_REVERSE_BITS), 0xFFFFFFFF) ^ 0xFFFFFFFF
+    return int.from_bytes(reflected.to_bytes(4, "little").translate(_REVERSE_BITS), "big")
 
 
 def _check_ogg(path: Path) -> tuple[str, ...]:
@@ -372,7 +382,7 @@ def _check_ogg(path: Path) -> tuple[str, ...]:
             stored_crc = int.from_bytes(page[22:26], "little")
             check = bytearray(page)
             check[22:26] = b"\x00" * 4
-            if zlib.crc32(bytes(check)) & 0xFFFFFFFF != stored_crc:
+            if _ogg_crc(bytes(check)) != stored_crc:
                 return ("Ogg page checksum invalid; file may be corrupted",)
             offset += page_length
     return ()
