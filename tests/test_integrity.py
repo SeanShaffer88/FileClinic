@@ -47,7 +47,10 @@ class IntegrityTestCase(unittest.TestCase):
         return path
 
     def diagnose_bytes(self, name, data):
-        return diagnose(self.write(name, data))
+        path = self.write(name, data)
+        result = diagnose(path)
+        self.assertEqual(path.read_bytes(), data)
+        return result
 
 
 class PngIntegrityTests(IntegrityTestCase):
@@ -228,27 +231,17 @@ def _rar4_block(block_type: int, flags: int = 0, body: bytes = b"") -> bytes:
     return crc + payload
 
 
-def _rar5_block(block_type: int, flags: int = 0) -> bytes:
-    """One RAR5 block: crc32(4) + vint header-size + vint type + vint flags."""
-    body = bytes([block_type, flags])  # both < 128: single-byte vints
-    return b"\x00\x00\x00\x00" + bytes([len(body)]) + body
+# Empty RAR5 archive verified with 7-Zip. The end header is type 5, flags 4.
+_RAR5_MAIN = bytes.fromhex("526172211a070100 c51a3332 03010000")
+_RAR5_END = bytes.fromhex("1d775651 03050400")
 
-
-def _ogg_page(data: bytes = b"\x01") -> bytes:
-    """One Ogg page (BOS) with a correct page CRC."""
-    page = (
-        b"OggS"
-        + b"\x00"  # version
-        + b"\x02"  # header type: BOS
-        + b"\x00" * 8  # granule position
-        + (1).to_bytes(4, "little")  # serial
-        + (0).to_bytes(4, "little")  # sequence
-        + b"\x00" * 4  # crc placeholder
-        + bytes([1, len(data)])  # one segment covering all of data
-        + data
-    )
-    crc = zlib.crc32(page) & 0xFFFFFFFF
-    return page[:22] + crc.to_bytes(4, "little") + page[26:]
+# FFmpeg libopus, 40 ms mono silence. Keep the encoder's original page CRCs.
+_OGG = bytes.fromhex(
+    "4f676753000200000000000000005cb7d54e000000005dffcab201134f707573486561640101380180bb0000"
+    "0000004f676753000000000000000000005cb7d54e01000000e83d101e013e4f707573546167730d0000004c"
+    "61766636332e31362e313030010000001d000000656e636f6465723d4c61766336332e32342e313030206c69"
+    "626f7075734f6767530004b8080000000000005cb7d54e020000004047d27003030303f8fffef8fffef8fffe"
+)
 
 
 _ASF_HEADER_GUID = bytes.fromhex("3026B2758E66CF11A6D900AA0062CE6C")
@@ -315,10 +308,14 @@ class RarIntegrityTests(IntegrityTestCase):
         self.assertIn("after its end-of-archive", result.message)
 
     def test_well_formed_rar5_has_no_warning(self):
-        data = b"Rar!\x1a\x07\x01\x00" + _rar5_block(1) + _rar5_block(0x7B)
+        data = _RAR5_MAIN + _RAR5_END
         result = self.diagnose_bytes("bundle.rar", data)
         self.assertEqual(result.verdict, Verdict.MATCH)
         self.assertNotIn("Warning:", result.message)
+
+    def test_rar5_trailing_data_warns(self):
+        result = self.diagnose_bytes("bundle.rar", _RAR5_MAIN + _RAR5_END + b"junk")
+        self.assertIn("data after", result.message)
 
     def test_rar5_header_past_eof_warns(self):
         # Header-size vint claims 200 bytes that do not exist.
@@ -328,7 +325,7 @@ class RarIntegrityTests(IntegrityTestCase):
         self.assertIn("past the end", result.message)
 
     def test_rar5_without_endarc_warns(self):
-        data = b"Rar!\x1a\x07\x01\x00" + _rar5_block(1)
+        data = _RAR5_MAIN
         result = self.diagnose_bytes("bundle.rar", data)
         self.assertIn("Warning:", result.message)
         self.assertIn("end-of-archive block missing", result.message)
@@ -336,12 +333,12 @@ class RarIntegrityTests(IntegrityTestCase):
 
 class OggIntegrityTests(IntegrityTestCase):
     def test_well_formed_ogg_has_no_warning(self):
-        result = self.diagnose_bytes("track.ogg", _ogg_page())
+        result = self.diagnose_bytes("track.ogg", _OGG)
         self.assertEqual(result.verdict, Verdict.MATCH)
         self.assertNotIn("Warning:", result.message)
 
     def test_bad_page_crc_warns(self):
-        page = bytearray(_ogg_page(b"\x01" * 10))
+        page = bytearray(_OGG)
         page[-1] ^= 0xFF  # corrupt payload after the CRC was computed
         result = self.diagnose_bytes("track.ogg", bytes(page))
         self.assertEqual(result.verdict, Verdict.MATCH)
@@ -349,7 +346,7 @@ class OggIntegrityTests(IntegrityTestCase):
         self.assertIn("checksum", result.message)
 
     def test_truncated_page_warns(self):
-        result = self.diagnose_bytes("track.ogg", _ogg_page(b"\x01" * 10)[:-5])
+        result = self.diagnose_bytes("track.ogg", _OGG[:-5])
         self.assertIn("Warning:", result.message)
         self.assertIn("past the end", result.message)
 
@@ -387,6 +384,13 @@ class RiffIntegrityTests(IntegrityTestCase):
     def test_webp_with_correct_riff_size_has_no_warning(self):
         webp = self.write("photo.webp", b"RIFF" + (72).to_bytes(4, "little") + b"WEBPVP8 " + b"\x00" * 64)
         result = diagnose(webp)
+        self.assertEqual(result.verdict, Verdict.MATCH)
+        self.assertNotIn("Warning:", result.message)
+
+    def test_lossless_webp_has_no_warning(self):
+        # FFmpeg libwebp, 2x2 black image.
+        data = bytes.fromhex("524946461a000000574542505650384c0e0000002f01400000071011fd0f4444ff03")
+        result = self.diagnose_bytes("pixel.webp", data)
         self.assertEqual(result.verdict, Verdict.MATCH)
         self.assertNotIn("Warning:", result.message)
 
